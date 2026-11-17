@@ -40,16 +40,24 @@ public class Main {
         qtdHost = calcularqtdHost(mascaraOriginal);
         System.out.println("Quantidade de Hosts: " + qtdHost);
 
-        
-
     }
 
     public static double calcularqtdHost(int mascaraOriginal) {
-        double qtdHost = 0;
 
-        qtdHost = Math.pow(2, (mascaraOriginal-2)) - 2 ;
+        double qtdHost;
+
+        if (mascaraOriginal == 31) {
+            return 2;
+        }
+
+        if (mascaraOriginal == 32) {
+            return 1;
+        }
+
+        qtdHost = Math.pow(2, (32 - mascaraOriginal)) - 2;
 
         return qtdHost;
+
     }
 
     public static String gerarBroadCast(String enderecoRede, String mascaraBinaria) {
@@ -57,7 +65,7 @@ public class Main {
         for (int i = 0; i < 35; i++) {
             if (mascaraBinaria.charAt(i) == '.') {
                 broadcast += ".";
-            } else if (enderecoRede.charAt(i) == '1' || mascaraBinaria.charAt(i) == '0'){
+            } else if (enderecoRede.charAt(i) == '1' || mascaraBinaria.charAt(i) == '0') {
                 broadcast += "1";
             } else {
                 broadcast += "0";
@@ -87,8 +95,6 @@ public class Main {
         }
 
         enderecoRede = enderecoRede.trim();
-
-
 
         return enderecoRede;
     }

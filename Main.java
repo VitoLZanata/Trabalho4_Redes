@@ -4,52 +4,86 @@ public class Main {
     final static Scanner sc = new Scanner(System.in);
 
     public static void main(String[] args) {
-        String ipOriginal = "oi";
-        String mascaraBinaria = " ";
-        String mascaraDecimal = " ";
-        ipOriginal = lerIp();
-        int mascaraOriginal = lerMascara();
 
+        String ipOriginal = lerIp();
+
+        // Recebe a máscara em prefixo ou decimal
+        String mascaraOriginal = lerMascara();
+
+        int prefixo;
+        String mascaraBinaria;
+        String mascaraDecimal;
+
+        // Verifica qual formato de máscara foi digitado
+        if (mascaraOriginal.startsWith("/")) {
+
+            prefixo = Integer.parseInt(mascaraOriginal.substring(1));
+
+            mascaraBinaria = gerarMascaraBinaria("", prefixo);
+
+            mascaraDecimal = gerarMascaraDecimal(mascaraBinaria);
+
+        } else {
+
+            mascaraDecimal = mascaraOriginal;
+
+            prefixo = converterMascaraParaPrefixo(mascaraDecimal);
+
+            mascaraBinaria = gerarMascaraBinaria("", prefixo);
+        }
+
+        // Converte o IP para binário
         String[] partes = ipOriginal.trim().split("\\.");
         int[] numeros = new int[4];
 
         String ipBinario = gerarIPBinario(numeros, partes);
 
-        System.out.print("Endereço IP (binário)    : ");
-        System.out.println(ipBinario);
-        System.out.print("Máscara (prefixo)        : /");
-        System.out.println(mascaraOriginal);
+        // Calcula o endereço de rede
+        String enderecoRedeBinario = gerarEnderecoRede(
+                mascaraBinaria, ipBinario);
 
-        mascaraBinaria = gerarMascaraBinaria(mascaraBinaria, mascaraOriginal);
-        mascaraDecimal = gerarMascaraDecimal(mascaraBinaria);
-        System.out.println("Mascara Decimal: " + mascaraDecimal);
-        System.out.println("Mascara Binária: " + mascaraBinaria);
+        String enderecoRedeDecimal = gerarMascaraDecimal(
+                enderecoRedeBinario);
 
-        String enderecoRedeBinario = gerarEnderecoRede(mascaraBinaria, ipBinario);
-
-        String enderecoRedeDecimal = gerarMascaraDecimal(enderecoRedeBinario);
         enderecoRedeDecimal = enderecoRedeDecimal.trim();
 
-        System.out.println("Endereço de Rede: " + enderecoRedeDecimal);
+        // Calcula o broadcast
+        String broadcast = gerarBroadCast(
+                enderecoRedeBinario, mascaraBinaria);
 
-        String broadcast = " ";
-        broadcast = gerarBroadCast(enderecoRedeBinario, mascaraBinaria);
-        System.out.println("Endereço de BroadCast: " + broadcast);
+        // Calcula a quantidade de hosts
+        long qtdHost = calcularqtdHost(prefixo);
 
-        double qtdHost = 0f;
-        qtdHost = calcularqtdHost(mascaraOriginal);
-        System.out.println("Quantidade de Hosts: " + qtdHost);
+        // Calcula a faixa de hosts
+        String[] faixaHost = verFaixa(
+                enderecoRedeDecimal, broadcast, prefixo);
 
-        String[] faixaHost = verFaixa(enderecoRedeDecimal, broadcast);
+        // Exibe os resultados
+        System.out.println();
+        System.out.println("Endereço IP (binário)    : " + ipBinario);
+        System.out.println("Máscara (prefixo)        : /" + prefixo);
+        System.out.println("Máscara (decimal)        : " + mascaraDecimal);
+        System.out.println("Máscara (binário)        : " + mascaraBinaria);
 
-  
-            System.out.printf("Faixa de hosts        : %s a %s\n", faixaHost[0], faixaHost[1]);
+        if (prefixo == 31 || prefixo == 32) {
 
+            System.out.println("Endereço da rede         : não há");
+            System.out.println("Endereço de broadcast    : não há");
+
+        } else {
+
+            System.out.println("Endereço da rede         : " + enderecoRedeDecimal);
+            System.out.println("Endereço de broadcast    : " + broadcast);
+        }
+
+        System.out.println("Quantidade de hosts      : " + qtdHost);
+
+        System.out.printf("Faixa de hosts           : %s a %s\n",
+                faixaHost[0], faixaHost[1]);
     }
 
-    public static double calcularqtdHost(int mascaraOriginal) {
-
-        double qtdHost;
+    public static long calcularqtdHost(int mascaraOriginal) {
+        long qtdHost;
 
         if (mascaraOriginal == 31) {
             return 2;
@@ -59,10 +93,33 @@ public class Main {
             return 1;
         }
 
-        qtdHost = Math.pow(2, (32 - mascaraOriginal)) - 2;
+        qtdHost = (long) Math.pow(2, 32 - mascaraOriginal) - 2;
 
         return qtdHost;
+    }
 
+    public static int converterMascaraParaPrefixo(String mascaraDecimal) {
+
+        String[] partes = mascaraDecimal.trim().split("\\.");
+
+        int prefixo = 0;
+
+        for (int i = 0; i < 4; i++) {
+
+            int numero = Integer.parseInt(partes[i]);
+
+            String binario = String.format("%8s",
+                    Integer.toBinaryString(numero)).replace(' ', '0');
+
+            for (int j = 0; j < 8; j++) {
+
+                if (binario.charAt(j) == '1') {
+                    prefixo++;
+                }
+            }
+        }
+
+        return prefixo;
     }
 
     public static String gerarBroadCast(String enderecoRede, String mascaraBinaria) {
@@ -124,19 +181,22 @@ public class Main {
 
     public static String gerarMascaraBinaria(String mascaraBinaria, int mascaraOriginal) {
 
+        int contador = 0;
+
         for (int i = 0; i < 35; i++) {
+
             if (i == 8 || i == 17 || i == 26) {
                 mascaraBinaria += ".";
-            } else if (i < mascaraOriginal + 2) {
-                mascaraBinaria += 1;
+            } else if (contador < mascaraOriginal) {
+                mascaraBinaria += "1";
+                contador++;
             } else {
-                mascaraBinaria += 0;
+                mascaraBinaria += "0";
+                contador++;
             }
         }
 
-        mascaraBinaria = mascaraBinaria.trim();
-
-        return mascaraBinaria;
+        return mascaraBinaria.trim();
     }
 
     public static String gerarIPBinario(int[] numeros, String[] partes) {
@@ -160,49 +220,168 @@ public class Main {
     }
 
     public static String lerIp() {
-        System.out.printf("Digite o IP: ");
+
+        System.out.print("Digite o IP: ");
         String ipOriginal = sc.next();
 
-        String[] partes = ipOriginal.trim().split("\\.");
+        while (true) {
 
-        int[] numeros = new int[partes.length];
+            String[] partes = ipOriginal.trim().split("\\.", -1);
 
-        while (numeros.length != 4) {
-            System.out.println("Digite um IP válido (W.X.Y.Z)");
+            if (partes.length == 4) {
+
+                boolean valido = true;
+
+                for (int i = 0; i < 4; i++) {
+
+                    // Verifica se contém somente números
+                    if (!partes[i].matches("\\d+")) {
+                        valido = false;
+                        break;
+                    }
+
+                    int numero = Integer.parseInt(partes[i]);
+
+                    // Verifica o intervalo do octeto
+                    if (numero < 0 || numero > 255) {
+                        valido = false;
+                        break;
+                    }
+                }
+
+                if (valido) {
+                    return ipOriginal;
+                }
+            }
+
+            System.out.println("IP inválido! Digite um endereço válido (W.X.Y.Z).");
+            System.out.print("Digite novamente: ");
             ipOriginal = sc.next();
         }
-
-        return ipOriginal;
     }
 
-    public static int lerMascara() {
-        System.out.print("Digite a máscara de rede: /");
-        int mascaraOriginal = sc.nextInt();
-        while (mascaraOriginal < 1 || mascaraOriginal > 32) {
-            System.out.print("Digite uma máscara válida: /");
-            mascaraOriginal = sc.nextInt();
+    public static String lerMascara() {
+
+        System.out.print("Digite a máscara de rede: ");
+        String mascara = sc.next();
+
+        while (true) {
+
+            // Verifica se é um prefixo
+            if (mascara.matches("/?\\d+")) {
+
+                try {
+
+                    int prefixo = Integer.parseInt(mascara.replace("/", ""));
+
+                    if (prefixo >= 0 && prefixo <= 32) {
+                        return "/" + prefixo;
+                    }
+
+                } catch (NumberFormatException e) {
+                    // Prefixo muito grande
+                }
+            }
+
+            // Verifica se é uma máscara decimal
+            else if (validarMascaraDecimal(mascara)) {
+                return mascara;
+            }
+
+            System.out.println("Máscara inválida!");
+            System.out.print("Digite novamente: ");
+            mascara = sc.next();
+        }
+    }
+
+    public static boolean validarMascaraDecimal(String mascaraDecimal) {
+
+        String[] partes = mascaraDecimal.split("\\.", -1);
+
+        if (partes.length != 4) {
+            return false;
         }
 
-        return mascaraOriginal;
+        int encontrouZero = 0;
+
+        for (int i = 0; i < 4; i++) {
+
+            if (!partes[i].matches("\\d+")) {
+                return false;
+            }
+
+            int numero = Integer.parseInt(partes[i]);
+
+            if (numero < 0 || numero > 255) {
+                return false;
+            }
+
+            String binario = String.format("%8s",
+                    Integer.toBinaryString(numero)).replace(' ', '0');
+
+            for (int j = 0; j < 8; j++) {
+
+                if (binario.charAt(j) == '0') {
+                    encontrouZero = 1;
+                } else if (encontrouZero == 1) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
- public static String[] verFaixa(String redeDecimal, String broadcastDecimal) {
+    public static String converterPrefixoParaDecimal(int prefixo) {
+
+        String mascaraBinaria = gerarMascaraBinaria("", prefixo);
+
+        String mascaraDecimal = gerarMascaraDecimal(mascaraBinaria);
+
+        return mascaraDecimal;
+    }
+
+    public static String[] verFaixa(String redeDecimal, String broadcastDecimal, int mascaraOriginal) {
 
         String[] minimo = redeDecimal.split("\\.");
-        int x = Integer.parseInt(minimo[minimo.length - 1]) + 1;
-        minimo[minimo.length - 1] = Integer.toString(x);
-
         String[] maximo = broadcastDecimal.split("\\.");
-        int y = Integer.parseInt(maximo[maximo.length - 1]) - 1;
-        maximo[maximo.length - 1] = Integer.toString(y);
 
-        String faixaBaixa = String.join(".", minimo);
-        String faixaAlta = String.join(".", maximo);
+        long enderecoInicial = 0;
+        long enderecoFinal = 0;
+
+        for (int i = 0; i < 4; i++) {
+            enderecoInicial = enderecoInicial * 256 + Integer.parseInt(minimo[i]);
+            enderecoFinal = enderecoFinal * 256 + Integer.parseInt(maximo[i]);
+        }
+
+        if (mascaraOriginal != 31 && mascaraOriginal != 32) {
+            enderecoInicial++;
+            enderecoFinal--;
+        }
+
+        String faixaBaixa = "";
+        String faixaAlta = "";
+
+        for (int i = 3; i >= 0; i--) {
+
+            int octetoInicial = (int) (enderecoInicial % 256);
+            int octetoFinal = (int) (enderecoFinal % 256);
+
+            if (faixaBaixa.isEmpty()) {
+                faixaBaixa = Integer.toString(octetoInicial);
+                faixaAlta = Integer.toString(octetoFinal);
+            } else {
+                faixaBaixa = octetoInicial + "." + faixaBaixa;
+                faixaAlta = octetoFinal + "." + faixaAlta;
+            }
+
+            enderecoInicial /= 256;
+            enderecoFinal /= 256;
+        }
 
         String[] faixaHost = { faixaBaixa, faixaAlta };
 
         return faixaHost;
-
     }
 
 }

@@ -40,6 +40,11 @@ public class Main {
         qtdHost = calcularqtdHost(mascaraOriginal);
         System.out.println("Quantidade de Hosts: " + qtdHost);
 
+        String[] faixaHost = verFaixa(enderecoRedeDecimal, broadcast);
+
+  
+            System.out.printf("Faixa de hosts        : %s a %s\n", faixaHost[0], faixaHost[1]);
+
     }
 
     public static double calcularqtdHost(int mascaraOriginal) {
@@ -180,4 +185,24 @@ public class Main {
 
         return mascaraOriginal;
     }
+
+ public static String[] verFaixa(String redeDecimal, String broadcastDecimal) {
+
+        String[] minimo = redeDecimal.split("\\.");
+        int x = Integer.parseInt(minimo[minimo.length - 1]) + 1;
+        minimo[minimo.length - 1] = Integer.toString(x);
+
+        String[] maximo = broadcastDecimal.split("\\.");
+        int y = Integer.parseInt(maximo[maximo.length - 1]) - 1;
+        maximo[maximo.length - 1] = Integer.toString(y);
+
+        String faixaBaixa = String.join(".", minimo);
+        String faixaAlta = String.join(".", maximo);
+
+        String[] faixaHost = { faixaBaixa, faixaAlta };
+
+        return faixaHost;
+
+    }
+
 }
